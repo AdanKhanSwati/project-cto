@@ -1,5 +1,5 @@
 // Installation token must be obtained server-side for an authorized installation.
-export async function githubInventory({owner,repo,token,fetcher=fetch}){
+export async function githubInventory({owner,repo,token,fetcher=(...args)=>globalThis.fetch(...args)}){
  if(!/^[A-Za-z0-9_.-]{1,100}$/.test(owner)||!/^[A-Za-z0-9_.-]{1,100}$/.test(repo)||[owner,repo].some(x=>x==='.'||x==='..')||!token)throw Error('Invalid repository context');
  const base='https://api.github.com/repos/'+encodeURIComponent(owner)+'/'+encodeURIComponent(repo);
  const get=async url=>{const r=await fetcher(url,{headers:{authorization:'Bearer '+token,accept:'application/vnd.github+json','user-agent':'project-cto'},redirect:'error'});if(!r.ok)throw Error('GitHub request failed: '+r.status);return r.json();};
