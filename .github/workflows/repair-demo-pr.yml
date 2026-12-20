@@ -1,0 +1,70 @@
+name: Internal repair pull request
+on:
+  workflow_dispatch:
+    inputs:
+      approve:
+        description: Approve creation of an internal demo repair PR
+        required: true
+        type: boolean
+        default: false
+permissions: {}
+concurrency:
+  group: internal-repair-demo
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: inputs.approve && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run baseline and repaired fixture
+        run: |
+          set -eu
+          docker pull node:22-bookworm-slim
+          docker run --rm --network none --read-only --cap-drop ALL \
+            --security-opt no-new-privileges --memory 512m --cpus 1 --pids-limit 128 \
+            --user 1000:1000 --tmpfs /tmp:rw,nosuid,nodev,size=64m,mode=1777 \
+            -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo node:22-bookworm-slim \
+            sh -eu -c 'cp -R /repo /tmp/demo; cd /tmp/demo; export HOME=/tmp; cd fixtures/repair-demo; if npm test >/tmp/baseline 2>&1; then exit 1; fi; grep -q "Missing script" /tmp/baseline; cd ../..; node scripts/repair-demo-pr.mjs --approve-internal-demo; cd fixtures/repair-demo; npm test'
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Create draft repair PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          branch="cto/internal-repair-$GITHUB_SHA"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" >/dev/null 2>&1; then
+            echo 'Repair branch already exists; inspect existing branch or PR.'
+            exit 0
+          fi
+          node scripts/repair-demo-pr.mjs --approve-internal-demo
+          test "$(git diff --name-only)" = fixtures/repair-demo/package.json
+          git diff --check
+          git config user.name 'Project CTO internal repair'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git add fixtures/repair-demo/package.json
+          git commit -m 'Repair missing internal fixture test command'
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$branch"
+          gh pr create --draft --base main --head "$branch" --title 'Project CTO: internal fixture repair' --body "Controlled fixture only. Base: $GITHUB_SHA. Baseline missing test command; repaired test passed in restricted container. Evidence: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Human review required; no automatic merge. Close PR to reject."

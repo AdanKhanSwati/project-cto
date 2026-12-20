@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {proposeTestRepair} from '../src/repair.mjs';
+import {verifyRepair} from '../src/verification.mjs';
+const root=new URL('../fixtures/repair-demo/',import.meta.url);
+const manifest=new URL('package.json',root);
+const current={manifest:readFileSync(manifest,'utf8'),testPath:'test/app.test.mjs',testSource:readFileSync(new URL('test/app.test.mjs',root),'utf8')};
+assert.equal(process.argv[2],'--approve-internal-demo');
+const proposal=proposeTestRepair(current);
+assert.ok(proposal,'No eligible repair');
+const result=verifyRepair(proposal,current);
+assert.equal(result.status,'static-check-passed');
+writeFileSync(manifest,result.replacement);
