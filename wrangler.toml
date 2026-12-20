@@ -2,6 +2,8 @@ name = "project-cto"
 main = "src/worker.mjs"
 compatibility_date = "2026-12-20"
 
+keep_vars = true
+
 [[d1_databases]]
 binding = "DB"
 database_name = "project-cto"
