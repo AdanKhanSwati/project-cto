@@ -1,3 +1,4 @@
+import {internalRun} from './internal-run.mjs';
 import {oauth,cookie} from './oauth.mjs';
 import {sessionUser,revokeSession,sessionCookie} from './session.mjs';
 import {projectStore} from './d1-store.mjs';
@@ -6,6 +7,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const page=(body,status=200)=>new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Project CTO</title><style>body{font:16px system-ui;background:#111318;color:#eee;max-width:850px;margin:60px auto;padding:24px}a{color:#b8b4ff}section{border:1px solid #383a44;padding:24px;border-radius:12px}button{padding:10px}</style>'+body+'</html>',{status,headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",'referrer-policy':'no-referrer','x-content-type-options':'nosniff'}});
 export default {async fetch(request,env){
  const url=new URL(request.url);
+ if(url.pathname==='/internal/analysis')return internalRun(request,env);
  const headers={'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'};
  const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
  if(url.pathname==='/'&&request.method==='GET')return page('<h1>Project CTO</h1><p>Your technical workspace.</p>'+(env.AUTH_ENABLED==='true'?'<a href="/auth/github">Continue with GitHub</a>':'<p>Private development — sign-in disabled.</p>'));
