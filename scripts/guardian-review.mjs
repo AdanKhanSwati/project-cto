@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { assessRelease } from '../src/guardian.mjs';
 import { pathToFileURL } from 'node:url';
 
-export function reviewRevision({base, head, rules, cwd=process.cwd()}) {
+export function revisionDiff({base, head, cwd=process.cwd()}) {
   const git = (...args) => execFileSync('git', args, {cwd, encoding:'utf8', maxBuffer: 4_000_000, timeout:15000});
   const resolve = ref => {
     if (typeof ref !== 'string' || !ref || ref.startsWith('-')) throw Error('Invalid revision');
@@ -11,6 +11,11 @@ export function reviewRevision({base, head, rules, cwd=process.cwd()}) {
   };
   const before=resolve(base), commit=resolve(head);
   const changed=git('diff','--no-ext-diff','--no-renames','--name-only','-z',before,commit,'--').split('\0').filter(Boolean);
+  return {base:before,commit,changed};
+}
+
+export function reviewRevision({rules,...revision}) {
+  const {base:before,commit,changed}=revisionDiff(revision);
   const assessment=assessRelease({rules,commit,changed,evidence:[]});
   return {base:before,...assessment,changedCount:changed.length,verification:'not-run',handoff:assessment.results.filter(r=>r.affected).map(r=>({ruleId:r.ruleId,action:'Review protected functionality and run its approved business workflow tests against the candidate revision.'}))};
 }
