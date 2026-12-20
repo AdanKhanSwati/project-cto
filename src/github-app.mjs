@@ -11,7 +11,7 @@ export async function appJwt(env,now=Math.floor(Date.now()/1000)){
 export async function internalInstallationToken(env,fetcher=(...args)=>globalThis.fetch(...args)){
  const id=String(env.GITHUB_APP_INSTALLATION_ID??'').trim();
  if(!/^\d+$/.test(id||''))throw Error('Invalid installation');
- const jwt=await appJwt(env);let r;try{r=await fetcher('https://api.github.com/app/installations/'+id+'/access_tokens',{method:'POST',redirect:'error',headers:{authorization:'Bearer '+jwt,accept:'application/vnd.github+json','content-type':'application/json','user-agent':'project-cto'},body:JSON.stringify({repositories:['project-cto'],permissions:{contents:'read'}})});}catch{throw Error('github-network-failed');}
+ const jwt=await appJwt(env);let r;try{r=await fetcher('https://api.github.com/app/installations/'+id+'/access_tokens',{method:'POST',redirect:'manual',headers:{authorization:'Bearer '+jwt,accept:'application/vnd.github+json','content-type':'application/json','user-agent':'project-cto'},body:JSON.stringify({repositories:['project-cto'],permissions:{contents:'read'}})});}catch(e){const m=String(e?.message||'');const reason=/illegal invocation/i.test(m)?'github-fetch-illegal-invocation':/header/i.test(m)?'github-fetch-header-error':/redirect/i.test(m)?'github-fetch-redirect-error':/network|connect|dns|tls|socket/i.test(m)?'github-fetch-connectivity-error':'github-fetch-other-error';throw Error(reason);}
  if(!r.ok)throw Error('Installation token request failed: '+r.status);
  const data=await r.json();if(!data.token)throw Error('Missing installation token');return data.token;
 }
