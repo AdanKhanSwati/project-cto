@@ -4,9 +4,21 @@
   "type": "module",
   "scripts": {
     "scan": "node src/scan.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "analyze": "node scripts/analyze.mjs",
+    "build": "node scripts/analyze.mjs --build",
+    "verify": "npm test && npm run build && node scripts/smoke.mjs --preflight",
+    "check": "wrangler deploy --dry-run --outdir .cto/dist && node scripts/smoke.mjs",
+    "deploy": "wrangler deploy",
+    "impact": "node scripts/impact.mjs"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.19.0"
+  },
+  "devDependencies": {
+    "@babel/parser": "7.29.21",
+    "esbuild": "0.28.2",
+    "miniflare": "5.20261216.0",
+    "wrangler": "4.176.0"
   }
 }

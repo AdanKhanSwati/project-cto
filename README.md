@@ -1,12 +1,25 @@
 # Project CTO
 
-An AI technical co-founder for founders maintaining AI-built software.
-
-## MVP
-Read-only repository analysis, evidence-linked findings, plain-language technical explanations, and human-approved repair proposals.
-
-## Constraints
-$50 total initial cash budget; investor demo target 2027-01-14. No paid infrastructure without approval. Never execute untrusted repository code on the application host. Never transmit secrets to model providers. No automatic merges.
+Read-only technical intelligence for founders maintaining an application. The current hosted pipeline targets this repository only. Public login stays disabled by default.
 
 ## Development
-Node.js 22+, dependency-free scanner initially. Run `npm test` and `npm run scan -- /path/to/repository` once the scanner is installed.
+
+Use Node 24 and a clean Git checkout. Run the following from this repository.
+
+```sh
+npm ci --ignore-scripts
+npm run check
+npm run impact -- db/internal-scans.sql
+```
+
+The check runs unit tests, creates a report, exercises the Worker with temporary D1 and simulated GitHub replies and tests a Wrangler dry-run bundle. It does not deploy. The build stops on parse failures or unresolved relative imports. Use npm run impact without paths for the latest commit. The output includes downstream source files and candidate tests to rerun.
+
+Run npm run analyze -- /path/to/checkout for a JSON report on a different trusted local checkout. Analysis reads committed blobs from HEAD. Untracked files, working tree edits, symlinks and submodules are excluded. The analyzer never imports or executes target code. Do not run Project CTO's build or test commands inside an untrusted target project.
+
+## What the evidence means
+
+The parser connects JS and TS imports, selected handler patterns, package declarations, static SQL queries and table declarations. It follows imports from tests and flags possible gaps. File paths, package names and schema identifiers are sensitive metadata. Keep generated reports private. Raw source, SQL strings, HTTP paths and credential values are not report fields.
+
+The default limits are 500 supported files, 160 KB per file, 4 MB total and 2,000 observations. Coverage records skipped and unparseable files. Complete means that the supported input set fit the parser limits. Dynamic code, build aliases, multiline SQL declarations, runtime behavior and external clients can escape this map. This is neither a security audit nor proof of software correctness.
+
+The legacy npm run scan and local workspace operate on the working directory and use simpler heuristics. See [deployment and D1 checks](docs/cloudflare-setup.md) for how to verify a release.

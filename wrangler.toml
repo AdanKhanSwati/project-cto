@@ -1,6 +1,6 @@
 name = "project-cto"
-main = "src/worker.mjs"
-compatibility_date = "2026-12-20"
+main = "src/release.mjs"
+compatibility_date = "2026-12-16"
 
 keep_vars = true
 
@@ -8,3 +8,10 @@ keep_vars = true
 binding = "DB"
 database_name = "project-cto"
 database_id = "837db4b6-7a1a-434c-be5f-545ba408b993"
+
+[build]
+command = "npm run verify"
+watch_dir = ["src", "scripts", "test", "db"]
+
+[triggers]
+crons = ["17 * * * *"]

@@ -1,0 +1,12 @@
+node_modules/
+.wrangler/
+.cto/
+.cto-memory/
+.env
+.env.*
+.dev.vars*
+*.pem
+*.key
+*.log
+coverage/
+dist/

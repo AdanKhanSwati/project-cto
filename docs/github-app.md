@@ -1,2 +1,5 @@
 # Repository access
-Register a separate GitHub App with repository Metadata (read-only) and Contents (read-only). No write permissions or organization permissions. Initially restrict installation to the owner for internal testing. Installation identity must be bound to the authenticated customer and verified against GitHub before minting short-lived installation tokens. Never store the private key in Git. Webhook processing, installation verification, token minting and snapshot persistence are not yet implemented. The inventory adapter must not be exposed to arbitrary user-supplied tokens or repositories.
+
+The internal Worker requests short-lived installation tokens for project-cto only, with Contents read permission. Metadata is read-only. Store GITHUB_APP_ID and GITHUB_APP_INSTALLATION_ID in runtime configuration and GITHUB_APP_PRIVATE_KEY in the Worker secret store. Do not put credentials in GitHub Actions, source files or browser code. The installation token is used in memory only. Redirects are never followed.
+
+GitHub OAuth is separate. Keep AUTH_ENABLED off. A customer-facing installation flow needs independent customer-to-installation checks before minting a token. User-selected repositories, customer uploads and webhooks are outside this release.
