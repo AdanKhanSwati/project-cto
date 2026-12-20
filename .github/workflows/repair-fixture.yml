@@ -1,0 +1,22 @@
+name: Internal repair fixture
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare Node image
+        run: docker pull node:22-bookworm-slim
+      - name: Verify internal repair in restricted container
+        run: |
+          docker run --rm --network none --read-only --cap-drop ALL \
+            --security-opt no-new-privileges --memory 512m --cpus 1 --pids-limit 128 \
+            --user 1000:1000 --tmpfs /tmp:rw,nosuid,nodev,size=64m,mode=1777 \
+            -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo \
+            node:22-bookworm-slim node scripts/repair-fixture.mjs --approve-internal-fixture
