@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {assessRelease,guardianStore} from '../src/guardian.mjs';
+const commit='a'.repeat(40), rules=[{id:'booking',version:1,priority:'critical',paths:['src/booking']}];
+const input={commit,rules,changed:['src/booking/index.mjs']};
+const proof={commit,ruleId:'booking',version:1,outcome:'passed',runId:'run-1'};
+test('changed business rule without proof requires review',()=>{const r=assessRelease(input);assert.equal(r.results[0].affected,true);assert.equal(r.recommendation,'review');});
+test('stale commit and rule version cannot verify',()=>{for(const e of [{...proof,commit:'b'.repeat(40)},{...proof,version:2}])assert.equal(assessRelease({...input,evidence:[e]}).recommendation,'review');});
+test('failure overrides pass and no automatic release',()=>{const r=assessRelease({...input,evidence:[proof,{...proof,outcome:'failed'}]});assert.equal(r.recommendation,'block');assert.equal(r.automaticRelease,false);});
+test('matching evidence permits review only',()=>assert.equal(assessRelease({...input,evidence:[proof]}).recommendation,'eligible-for-review'));
+test('rejects empty rules and traversal',()=>{assert.throws(()=>assessRelease({...input,rules:[]}));assert.throws(()=>assessRelease({...input,changed:['../secret']}));});
+test('memory queries bind verified tenant and project',async()=>{const calls=[];const db={prepare(sql){return {bind(...args){calls.push({sql,args});return {run:async()=>({}),all:async()=>({})};}};}};const s=guardianStore(db,'owner','project');await s.append('id','decision',{approved:true});await s.list();assert.deepEqual(calls[0].args.slice(0,3),['id','owner','project']);assert.deepEqual(calls[1].args,['owner','project']);assert.throws(()=>guardianStore(db,'','project'));});
