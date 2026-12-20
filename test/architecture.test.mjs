@@ -97,3 +97,10 @@ test('change impact follows a database declaration up through handlers to tests'
   assert.equal(affected.signals[0].method, 'POST');
   assert.equal(affected.affected.length, 4);
 });
+
+test('detects security candidates without exporting literal values', () => {
+ const report=analyze({'src/a.js': "eval(input); db.prepare(`SELECT * FROM t WHERE id=${input}`); el.innerHTML=input; const example='private-value';", 'test/a.test.js':"import '../src/a.js';"});
+ assert.deepEqual(report.diagnosis.issues.map(i=>i.type).sort(),['dynamic-code-execution','dynamic-sql','unsafe-html']);
+ assert.doesNotMatch(JSON.stringify(report),/private-value|SELECT \*/);
+ assert.equal(report.diagnosis.issues[0].status,'needs-verification');
+});

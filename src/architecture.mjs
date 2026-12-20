@@ -1,3 +1,4 @@
+import { diagnose } from './diagnosis.mjs';
 import { parse } from '@babel/parser';
 import { posix as path } from 'node:path';
 import { isBuiltin } from 'node:module';
@@ -15,6 +16,9 @@ const string = (n) =>
       : null;
 const method = /^(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS)$/;
 const messages = {
+  'dynamic-code-execution': 'Dynamic code execution candidate; inspect input trust.',
+  'dynamic-sql': 'Dynamic SQL construction candidate; inspect parameter binding.',
+  'unsafe-html': 'Raw HTML assignment candidate; inspect sanitization.',
   'invalid-manifest':
     'A package manifest could not be read. Validate its JSON and dependency lists.',
   'no-test-command':
@@ -69,6 +73,8 @@ function inspect(filename, text, emit) {
       string(n.right)?.startsWith('/')
     )
       emit('path-check', line);
+    if (n.type === 'AssignmentExpression' && ['innerHTML','outerHTML'].includes(n.left.property?.name) && string(n.right) === null) emit('unsafe-html', line);
+    if (['CallExpression','NewExpression'].includes(n.type) && ['eval','Function'].includes(n.callee?.name)) emit('dynamic-code-execution', line);
     if (n.type === 'CallExpression') {
       const fn = n.callee,
         arg = string(n.arguments[0]);
@@ -80,6 +86,7 @@ function inspect(filename, text, emit) {
         arg?.startsWith('/')
       )
         emit('route', line, op.toUpperCase());
+      if (op === 'prepare' && ['TemplateLiteral','BinaryExpression'].includes(n.arguments[0]?.type) && arg === null) emit('dynamic-sql', line);
       if (op === 'prepare' && arg) {
         const m =
           /^\s*(select\b[\s\S]*?\bfrom|insert(?:\s+or\s+ignore)?\s+into|update|delete\s+from)\s+["`\[]?([A-Za-z_]\w*)/i.exec(
@@ -205,7 +212,8 @@ export function architecture(
       modules.push(file);
       try {
         inspect(file, text, (kind, line, value) => {
-          if (kind === 'import' && value) pending.push({ file, line, kind, value });
+          if (['dynamic-code-execution','dynamic-sql','unsafe-html'].includes(kind)) { if (!isTest && !toolsPath.test(file)) find(kind,file,line); }
+          else if (kind === 'import' && value) pending.push({ file, line, kind, value });
           else if (!isTest && !toolsPath.test(file) && ['reads', 'writes'].includes(kind))
             pending.push({ file, line, kind, value });
           else if (!isTest && !toolsPath.test(file) && kind !== 'import')
@@ -284,6 +292,7 @@ export function architecture(
   coverage.complete =
     !coverage.oversized && !coverage.invalid && !coverage.budgetSkipped && !coverage.omitted;
   return {
+    diagnosis: diagnose({findings,edges,coverage}),
     schemaVersion: 3,
     coverage,
     summary,
