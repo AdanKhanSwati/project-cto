@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS internal_scans (id TEXT PRIMARY KEY NOT NULL, commit_sha TEXT NOT NULL, report_json TEXT NOT NULL CHECK(json_valid(report_json)), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
