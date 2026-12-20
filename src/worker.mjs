@@ -36,9 +36,10 @@ export default {
       'x-content-type-options': 'nosniff',
     };
     const reply = (data, status = 200) => new Response(JSON.stringify(data), { status, headers });
+    if (url.pathname === '/demo' && request.method === 'GET') return page("<main><p style=\"color:#a8b5ff\">PROJECT CTO / GUARDIAN</p><h1>Know what breaks before you ship.</h1><p>Historical verification demonstration · isolated business logic · not live monitoring</p><section><h2>Track The Trim — regression experiment</h2><p><strong>2 deliberate regressions detected</strong></p><table style=\"width:100%;text-align:left\"><thead><tr><th>Business workflow</th><th>Candidate</th><th>Restored copy</th></tr></thead><tbody><tr><td>Back-to-back bookings</td><td>Failed</td><td>Passed</td></tr><tr><td>Loyalty and redemption</td><td>Failed</td><td>Passed</td></tr></tbody></table><p>Eight checks passed on the restored copy.</p></section><h2>Release decision</h2><p>Human review required. Full Android application verification was not performed.</p><h2>How Guardian works</h2><p>Approved business rules → revision-specific checks → evidence → repair guidance → human approval.</p><p>No production changes were made during this experiment.</p><a href=\"/\">Return to Project CTO</a></main>");
     if (url.pathname === '/' && request.method === 'GET')
       return page(
-        '<h1>Project CTO</h1><p>Your technical workspace.</p>' +
+        '<h1>Project CTO</h1><p>Your technical workspace.</p><p><a href="/demo">Explore Guardian verification demo</a></p>' +
           (env.AUTH_ENABLED === 'true'
             ? '<a href="/auth/github">Continue with GitHub</a>'
             : '<p>Private development — sign-in disabled.</p>'),
