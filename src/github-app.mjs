@@ -8,7 +8,7 @@ export async function appJwt(env,now=Math.floor(Date.now()/1000)){
  const body=b64url(enc.encode(JSON.stringify({alg:'RS256',typ:'JWT'})))+'.'+b64url(enc.encode(JSON.stringify({iat:now-60,exp:now+540,iss:String(env.GITHUB_APP_ID).trim()})));
  try{return body+'.'+b64url(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',key,enc.encode(body)));}catch{throw Error('jwt-signing-failed');}
 }
-export async function internalInstallationToken(env,fetcher=fetch){
+export async function internalInstallationToken(env,fetcher=(...args)=>globalThis.fetch(...args)){
  const id=String(env.GITHUB_APP_INSTALLATION_ID??'').trim();
  if(!/^\d+$/.test(id||''))throw Error('Invalid installation');
  const jwt=await appJwt(env);let r;try{r=await fetcher('https://api.github.com/app/installations/'+id+'/access_tokens',{method:'POST',redirect:'error',headers:{authorization:'Bearer '+jwt,accept:'application/vnd.github+json','content-type':'application/json','user-agent':'project-cto'},body:JSON.stringify({repositories:['project-cto'],permissions:{contents:'read'}})});}catch{throw Error('github-network-failed');}
