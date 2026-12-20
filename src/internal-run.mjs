@@ -17,5 +17,5 @@ export async function internalRun(request,env){
  stage='database-storage';
  await env.DB.prepare('INSERT INTO internal_scans(id,commit_sha,report_json) VALUES (?,?,?)').bind(crypto.randomUUID(),report.commit,JSON.stringify(report)).run();
  return reply({status:'stored',commit:report.commit,fileCount:report.fileCount,complete:report.complete});
- }catch(e){const match=/^(?:Installation token request failed|GitHub request failed): (\d{3})$/.exec(e?.message||'');return reply({error:'Analysis failed',stage,...(['Missing app credentials','Invalid installation','key-import-failed','jwt-signing-failed','github-network-failed','Missing installation token'].includes(e?.message)?{reason:e.message}:{}),...(match?{upstreamStatus:Number(match[1])}:{})},502);}
+ }catch(e){const match=/^(?:Installation token request failed|GitHub request failed): (\d{3})$/.exec(e?.message||'');return reply({error:'Analysis failed',stage,...(['Missing app credentials','Invalid installation','key-import-failed','jwt-signing-failed','github-network-failed','github-fetch-illegal-invocation','github-fetch-header-error','github-fetch-redirect-error','github-fetch-connectivity-error','github-fetch-other-error','Missing installation token'].includes(e?.message)?{reason:e.message}:{}),...(match?{upstreamStatus:Number(match[1])}:{})},502);}
 }
