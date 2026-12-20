@@ -1,3 +1,4 @@
+import { guardianPanel } from './guardian-panel.mjs';
 import { internalRun } from './internal-run.mjs';
 import { oauth, cookie } from './oauth.mjs';
 import { sessionUser, revokeSession, sessionCookie } from './session.mjs';
@@ -70,6 +71,7 @@ export default {
         }
         if (request.method !== 'GET') return reply({ error: 'Method not allowed' }, 405);
         const projects = await projectStore(env.DB, user.user_id).list();
+        const panels = await Promise.all(projects.slice(0,20).map(async p => '<h2>'+esc(p.name)+'</h2>'+await guardianPanel(env.DB,user.user_id,p.id)));
         return page(
           '<h1>Your workspace</h1><section><h2>Projects (' +
             projects.length +
@@ -81,7 +83,7 @@ export default {
                   .join('') +
                 '</ul>'
               : '<p>No connected projects yet. Repository onboarding is not available.</p>') +
-            '</section><form method="post" action="/logout"><button>Sign out</button></form>',
+            '</section>'+panels.join('')+'<form method="post" action="/logout"><button>Sign out</button></form>',
         );
       } catch {
         return reply({ error: 'Workspace unavailable' }, 503);
