@@ -1,1 +1,7 @@
-{"name":"cto-repair-demo","private":true}
+{
+  "name": "cto-repair-demo",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/app.test.mjs"
+  }
+}
