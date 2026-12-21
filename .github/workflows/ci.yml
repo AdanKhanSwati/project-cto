@@ -33,7 +33,7 @@ jobs:
       - name: Summarize change impact
         run: node scripts/impact.mjs --summary
       - name: Sandbox smoke (synthetic fixture only)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
         run: |
           docker pull alpine:3.22
           export CTO_SMOKE_IMAGE="$(docker image inspect alpine:3.22 --format '{{index .RepoDigests 0}}')"
