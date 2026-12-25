@@ -3,13 +3,15 @@ import {pathToFileURL} from 'node:url';
 import path from 'node:path';
 import {inventory} from './cross-platform-inventory.mjs';
 import {mapLinks} from './cross-platform-links.mjs';
+import {contractCandidates} from './contract-candidates.mjs';
 import {architecture,impact} from '../src/architecture.mjs';
 export function combine(files,read,changed=[]){
  const backend=architecture(files,(f,max)=>{try{const s=read(f);return Buffer.byteLength(s)<=max?s:null;}catch{return null;}});
  const mobile=mapLinks(files,read);
- const edges=[...backend.edges,...mobile.edges.map(e=>({file:e.from,target:e.to,line:e.line,kind:e.kind}))];
+ const contracts=contractCandidates(files,read);
+ const edges=[...backend.edges,...contracts.apiEdges,...contracts.databaseEdges,...mobile.edges.map(e=>({file:e.from,target:e.to,line:e.line,kind:e.kind}))];
  const graph={...backend,edges};
- return {backend,mobile,impact:impact(graph,changed),limitations:['Impact is a static candidate scope, not verified behavior','Mobile edges currently cover literal API references only']};
+ return {backend,mobile,contracts,impact:{...impact(graph,changed),complete:false},limitations:['Impact is a static candidate scope, not verified behavior','Mobile and SQL edges are heuristic; completeness is not established']};
 }
 export function analyze(root,changed=[]){
  const report=inventory(root);
