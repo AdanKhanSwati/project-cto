@@ -6,7 +6,7 @@ export function classify(files){
  for(const file of files){
  if(!/\.(kt|kts|java|tsx?|jsx?|sql)$|(?:^|\/)AndroidManifest\.xml$/.test(file))continue;
  const type=/\.sql$/.test(file)?'database':/\.(kt|java)$/.test(file)?'jvm':/\.kts$/.test(file)?'gradle':file.endsWith('AndroidManifest.xml')?'android-manifest':'javascript';
- const test=/(^|\/)(test|tests|androidTest|__tests__)(\/|$)|\.(test|spec)\.[jt]sx?$/.test(file);
+ const test=/(^|\/)(test(?:[A-Z][A-Za-z0-9]*)?|tests|androidTest(?:[A-Z][A-Za-z0-9]*)?|__tests__)(\/|$)|\.(test|spec)\.[jt]sx?$/.test(file);
  const module=file.split('/')[0];
  const key=module+':'+type;
  const entry=modules.get(key)||{module,type,files:0,tests:0};
