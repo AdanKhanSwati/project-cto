@@ -27,7 +27,7 @@ export function contractCandidates(files,read){
  const stack=[ast.program];
  while(stack.length){
  const n=stack.pop();if(!n?.type)continue;
- const tag=n.tag?.name??n.tag?.property?.name;
+ const tag=n.tag?.name??n.tag?.property?.name??(n.tag?.type==='CallExpression'?n.tag.callee?.name:null);
  if(n.type==='TaggedTemplateExpression'&&['sql','query'].includes(tag)){
  for(const q of n.quasi.quasis)for(const m of q.value.raw.matchAll(/\b(from|join|update|insert\s+into|delete\s+from)\s+([a-z_]\w*)(?:\.([a-z_]\w*))?/gi))queries.push({file,line:q.loc.start.line,table:(m[3]??m[2]).toLowerCase(),operation:m[1].toLowerCase()});
  }
