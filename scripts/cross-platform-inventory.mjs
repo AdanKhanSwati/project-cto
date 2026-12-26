@@ -4,9 +4,9 @@ import path from 'node:path';
 export function classify(files){
  const modules=new Map(), evidence=[];
  for(const file of files){
- if(!/\.(kt|kts|java|tsx?|jsx?|sql)$|(?:^|\/)AndroidManifest\.xml$/.test(file))continue;
- const type=/\.sql$/.test(file)?'database':/\.(kt|java)$/.test(file)?'jvm':/\.kts$/.test(file)?'gradle':file.endsWith('AndroidManifest.xml')?'android-manifest':'javascript';
- const test=/(^|\/)(test(?:[A-Z][A-Za-z0-9]*)?|tests|androidTest(?:[A-Z][A-Za-z0-9]*)?|__tests__)(\/|$)|\.(test|spec)\.[jt]sx?$/.test(file);
+ if(!/\.(kt|kts|java|[cm]?[jt]sx?|sql|css|scss)$|(?:^|\/)(?:AndroidManifest\.xml|package\.json|tsconfig(?:\.[\w-]+)?\.json|libs\.versions\.toml)$/.test(file))continue;
+ const type=/(?:^|\/)(?:package\.json|tsconfig(?:\.[\w-]+)?\.json|libs\.versions\.toml)$/.test(file)?'configuration':/\.(css|scss)$/.test(file)?'style':/\.sql$/.test(file)?'database':/\.(kt|java)$/.test(file)?'jvm':/\.kts$/.test(file)?'gradle':file.endsWith('AndroidManifest.xml')?'android-manifest':'javascript';
+ const test=/(^|\/)(test(?:[A-Z][A-Za-z0-9]*)?|tests|androidTest(?:[A-Z][A-Za-z0-9]*)?|__tests__)(\/|$)|\.(test|spec)\.[cm]?[jt]sx?$/.test(file);
  const module=file.split('/')[0];
  const key=module+':'+type;
  const entry=modules.get(key)||{module,type,files:0,tests:0};
