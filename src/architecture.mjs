@@ -32,8 +32,8 @@ const messages = {
     'An imported package is absent from the nearest manifest. Check workspace dependencies.',
 };
 
-function resolve(files, from, spec) {
-  const base = path.normalize(path.join(path.dirname(from), spec));
+function resolve(files, from, spec, absolute = false) {
+  const base = path.normalize(absolute ? spec : path.join(path.dirname(from), spec));
   const options = [
     base,
     ...extensions.map((ext) => base + ext),
@@ -227,6 +227,29 @@ export function architecture(
     }
     coverage.parsed++;
   }
+  const configs = new Map();
+  for (const file of paths.filter(f=>/(^|\/)tsconfig\.json$/.test(f))) {
+    try {
+      const cfg=JSON.parse(read(file,160000).toString());
+      configs.set(path.dirname(file),cfg.compilerOptions??{});
+    } catch { /* unsupported config; do not guess */ }
+  }
+  function alias(from,spec) {
+    let dir=path.dirname(from);
+    while(!configs.has(dir)&&dir!=='.')dir=path.dirname(dir);
+    const cfg=configs.get(dir);
+    if(!cfg)return null;
+    for(const [key,targets] of Object.entries(cfg.paths??{})){
+      const star=key.indexOf('*');
+      const match=star<0?(key===spec?'':null):spec.startsWith(key.slice(0,star))&&spec.endsWith(key.slice(star+1))?spec.slice(star,spec.length-key.slice(star+1).length):null;
+      if(match===null||!Array.isArray(targets))continue;
+      for(const target of targets)if(typeof target==='string'){
+        const candidate=resolve(files,from,path.join(dir,cfg.baseUrl??'.',target.replace('*',match)),true);
+        if(candidate)return candidate;
+      }
+    }
+    return null;
+  }
   const deps = new Set();
   for (const { file, line, kind, value } of pending) {
     if (kind !== 'import') {
@@ -240,8 +263,8 @@ export function architecture(
           targetLine: declaration.line,
           table: value,
         });
-    } else if (value.startsWith('./') || value.startsWith('../')) {
-      const target = resolve(files, file, value);
+    } else if (value.startsWith('./') || value.startsWith('../') || alias(file,value)) {
+      const target = alias(file,value) ?? resolve(files, file, value);
       if (!target) {
         find('unresolved-import', file, line);
         continue;
