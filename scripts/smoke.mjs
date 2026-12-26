@@ -86,8 +86,15 @@ const scan = (auth = secret) =>
   });
 try {
   const db = await mf.getD1Database('DB');
-  for (const file of ['schema', 'sessions', 'internal-scans'])
-    await db.exec(readFileSync('db/' + file + '.sql', 'utf8'));
+  for (const file of ['schema', 'sessions', 'internal-scans', 'guardian'])
+    await db.exec(file === 'guardian'
+      ? readFileSync('db/guardian.sql', 'utf8').replace(/\s*\n\s*/g, ' ').replace(/;\s*/g, ';\n').trim()
+      : readFileSync('db/' + file + '.sql', 'utf8'));
+  for (const path of ['/internal/analysis','/auth/github','/dashboard','/logout']) {
+    const response = await mf.dispatchFetch('https://preview.example.test'+path);
+    assert.equal(response.status,403,path);
+  }
+  assert.equal(calls.length,0);
   const health = await (await mf.dispatchFetch(origin + '/health')).json();
   assert.equal(health.database, 'ready');
   assert.equal(health.revision, head.slice(0, 12));
