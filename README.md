@@ -23,3 +23,21 @@ The parser connects JS and TS imports, selected handler patterns, package declar
 The default limits are 500 supported files, 160 KB per file, 4 MB total and 2,000 observations. Coverage records skipped and unparseable files. Complete means that the supported input set fit the parser limits. Dynamic code, build aliases, multiline SQL declarations, runtime behavior and external clients can escape this map. This is neither a security audit nor proof of software correctness.
 
 The legacy npm run scan and local workspace operate on the working directory and use simpler heuristics. See [deployment and D1 checks](docs/cloudflare-setup.md) for how to verify a release.
+
+### Optional local PostgreSQL check
+
+Use a non-root account with PostgreSQL 16 (initdb, postgres and pg_ctl) on PATH.
+After npm ci, run the following from the project root.
+
+```sh
+npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund pg@8
+node scripts/postgres-check.mjs
+```
+
+This uses a temporary cluster with a random password on IPv4 loopback.
+Two writers contend for one counter. A third connection verifies the blocker
+before the first writer commits. Cleanup runs on normal return and thrown errors.
+Only use trusted fixtures. Local isolation does not sandbox arbitrary SQL or code.
+The check exercises a synthetic counter only. It gives no evidence about deployed
+migrations. Cross-platform reports retain unverified trigger and lock candidates
+separately from runtime results.
