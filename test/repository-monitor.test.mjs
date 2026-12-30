@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {monitorRepository} from '../src/repository-monitor.mjs';
+const base='a'.repeat(40),head='b'.repeat(40);
+const config={repository:'owner/repo',branch:'main',baseline:base,readHead:async()=>head,compare:async()=>({base,head,status:'ahead',complete:true,files:['b.ts','a.ts','b.ts']})};
+test('unchanged head skips comparison',async()=>assert.equal((await monitorRepository({...config,readHead:async()=>base,compare:async()=>{throw Error('unexpected')}})).status,'unchanged'));
+test('new revision yields stable incident and sorted scope',async()=>{const a=await monitorRepository(config);assert.equal(a.status,'verification-required');assert.deepEqual(a.changed,['a.ts','b.ts']);assert.equal(a.incidentKey,(await monitorRepository(config)).incidentKey);});
+test('incomplete comparison fails closed',async()=>assert.equal((await monitorRepository({...config,compare:async()=>({base,head,status:'ahead',complete:false,files:[]})})).status,'review-required'));
+test('diverged history requires review',async()=>assert.equal((await monitorRepository({...config,compare:async()=>({base,head,status:'diverged',complete:true,files:[]})})).status,'review-required'));
+test('missing baseline rejected',async()=>assert.rejects(()=>monitorRepository({...config,baseline:null})));
