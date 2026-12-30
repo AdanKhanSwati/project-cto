@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS repository_monitor_events (event_key TEXT PRIMARY KEY, repository TEXT NOT NULL, branch TEXT NOT NULL, baseline TEXT NOT NULL, head TEXT NOT NULL, status TEXT NOT NULL, changed_json TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
