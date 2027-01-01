@@ -41,3 +41,35 @@ Only use trusted fixtures. Local isolation does not sandbox arbitrary SQL or cod
 The check exercises a synthetic counter only. It gives no evidence about deployed
 migrations. Cross-platform reports retain unverified trigger and lock candidates
 separately from runtime results.
+
+### Guardian isolated verification pilot
+
+Run from a trusted Project CTO installation on Linux or macOS with the locked dependencies
+installed. The second directory is a trusted local Git object store. Supply two distinct,
+full Git commit IDs from that store. The CLI is read-only.
+
+```sh
+node scripts/guardian-isolated.mjs /path/to/project-cto BASE_SHA HEAD_SHA
+node --test test/guardian-isolated.test.mjs
+```
+
+This pilot covers only the self-contained `assessRelease` export in `src/guardian.mjs`.
+The host reads one regular blob from the requested commit. A fresh workerd process runs
+four release decisions for missing, stale, conflicting and complete evidence. It has an
+empty inherited environment, no listener, a local denial service for outbound fetch,
+a 64 MiB isolate limit and a six-second default process deadline. A separate probe
+can write bounded responses into a disposable directory. The host checks the results.
+Exit 0 means eligible for human review, 1 means a confirmed mismatch, 2 means
+inconclusive or unavailable. No result authorizes release.
+
+The internal host API `queueGuardianChange({db, cwd, base, head})` selects an existing
+Project CTO main-branch event for that approved pair. It can enqueue a deduplicated
+review job for a confirmed regression. The caller supplies a trusted D1 binding
+with the repository-monitor and repair-jobs schemas. There is no automatic polling,
+repair execution, publishing or deployment in this adapter. The existing CI test
+command runs a temporary Git history and local D1 regression test.
+
+Use reviewed internal inputs only. This is a process and Worker isolation test, with
+no OS-level container boundary or whole-process memory quota. Keep customer code,
+secrets and production data out of this pilot. The separate Docker smoke test
+remains independent.
