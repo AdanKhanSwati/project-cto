@@ -29,6 +29,7 @@ const page = (body, status = 200) =>
 export default {
   async fetch(request, env, _ctx, build) {
     const url = new URL(request.url);
+    if (url.origin !== base && !['/', '/demo', '/health'].includes(url.pathname)) return new Response('Preview route disabled', {status: 403, headers: {'cache-control': 'no-store'}});
     if (url.pathname === '/internal/analysis') return internalRun(request, env, build);
     const headers = {
       'content-type': 'application/json; charset=utf-8',
@@ -40,7 +41,7 @@ export default {
     if (url.pathname === '/' && request.method === 'GET')
       return page(
         '<h1>Project CTO</h1><p>Your technical workspace.</p><p><a href="/demo">Explore Guardian verification demo</a></p>' +
-          (env.AUTH_ENABLED === 'true'
+          (url.origin === base && env.AUTH_ENABLED === 'true'
             ? '<a href="/auth/github">Continue with GitHub</a>'
             : '<p>Private development — sign-in disabled.</p>'),
       );
@@ -94,9 +95,9 @@ export default {
       return reply({ error: 'Not found' }, 404);
     try {
       const row = await env.DB.prepare(
-        "SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('users','projects','snapshots','sessions','internal_scans')",
+        "SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('users','projects','snapshots','sessions','internal_scans','guardian_events')",
       ).first();
-      const ready = Number(row?.n) === 5;
+      const ready = Number(row?.n) === 6;
       return reply(
         {
           service: 'project-cto',

@@ -9,7 +9,7 @@ try{
  chmodSync(checkout,0o755);
  writeFileSync(join(checkout,'fixture'),'booking-ok',{mode:0o644});
  const run=argv=>isolatedCheck({checkout,image,argv,timeoutMs:10000});
- assert.equal((await run(['sh','-ec','test "$(id -u)" = 65534; test "$(cat fixture)" = booking-ok; ! touch /candidate/new; ! touch /root-write; test "$(ls /sys/class/net)" = lo'])).status,'passed');
+ assert.equal((await run(['sh','-ec','test "$(id -u)" = 65534; test "$(cat fixture)" = booking-ok; if touch /candidate/new; then exit 1; fi; if touch /root-write; then exit 1; fi; test "$(ls /sys/class/net)" = lo'])).status,'passed');
  assert.equal((await run(['sh','-c','exit 1'])).status,'unverified');
  console.log('Sandbox smoke: read-only source, non-root, network isolation and fail-closed exit verified');
 }finally{rmSync(checkout,{recursive:true,force:true})}

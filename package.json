@@ -19,6 +19,15 @@
     "@babel/parser": "7.29.21",
     "esbuild": "0.28.2",
     "miniflare": "5.20261216.0",
+    "workerd": "1.20261216.1",
     "wrangler": "4.176.0"
+  },
+  "peerDependencies": {
+    "node-llama-cpp": "3.22.4"
+  },
+  "peerDependenciesMeta": {
+    "node-llama-cpp": {
+      "optional": true
+    }
   }
 }

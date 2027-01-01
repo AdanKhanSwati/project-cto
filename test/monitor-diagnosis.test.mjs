@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {diagnoseMonitorEvent} from '../scripts/monitor-diagnosis.mjs';
+const repository='AdanKhanSwati/project-cto',branch='main',baseline='a'.repeat(40),head='b'.repeat(40);
+const event={repository,branch,baseline,head,status:'verification-required',event_key:JSON.stringify([repository,branch,baseline,head])};
+const approvedRules=[{id:'booking',version:1}];
+const report={repository,base:baseline,commit:head,evidence:[{ruleId:'booking',version:1,commit:head,outcome:'failed'}]};
+const run=(r=report,e=event)=>diagnoseMonitorEvent({event:e,approvedRules,verify:async()=>r});
+test('confirmed failure yields review-only repair incident',async()=>assert.deepEqual(await run(),{status:'repair-review-required',incidents:[{commit:head,ruleId:'booking',version:1}]}));
+test('passing checks do not initiate repair',async()=>assert.deepEqual(await run({...report,evidence:[{...report.evidence[0],outcome:'passed'}]}),{status:'verified'}));
+test('stale revision cannot initiate repair',async()=>assert.deepEqual(await run({...report,commit:baseline}),{status:'unverified'}));
+test('incomplete or duplicate evidence fails closed',async()=>{for(const evidence of [[],[...report.evidence,...report.evidence],[{...report.evidence[0],outcome:'unverified'}]])assert.deepEqual(await run({...report,evidence}),{status:'unverified'});});
+test('divergent observation never calls verifier',async()=>assert.deepEqual(await diagnoseMonitorEvent({event:{status:'review-required'},verify:()=>assert.fail()}),{status:'review-required'}));
+test('forged event identity rejected',async()=>assert.rejects(()=>run(report,{...event,event_key:'wrong'})));
